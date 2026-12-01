@@ -3,7 +3,7 @@
 venv/
 ENV/
 
-# Файлы Python
+# Python
 __pycache__/
 *.py[cod]
 *.so
@@ -21,9 +21,14 @@ build/
 .DS_Store
 Thumbs.db
 
-# Selenium (если есть скриншоты)
+# Скриншоты и отчеты
 screenshots/
 *.png
+*.jpg
+allure-results/
+allure-report/
 
-# Логи
+# Файлы проекта
 *.log
+.env
+pytest.ini
