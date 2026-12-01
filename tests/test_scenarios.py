@@ -11,7 +11,6 @@ class TestUserScenarios:
     
     @pytest.fixture
     def random_user_data(self):
-        """Фикстура с данными нового пользователя"""
         return TestData.generate_user_data()
     
     def test_user_registration(self, driver, base_url, random_user_data):
@@ -50,25 +49,43 @@ class TestUserScenarios:
         currency_page = CurrencyPage(driver, base_url)
         initial_currency = currency_page.get_current_currency()
         
+        # Запоминаем цены в исходной валюте
         prices_before = currency_page.get_all_prices()
-        currency_page.switch_currency("USD")
-        prices_after = currency_page.get_all_prices()
         
+        # Переключаем на USD
+        currency_page.switch_currency("USD")
+        
+        # Проверяем, что валюта изменилась
+        current_currency = currency_page.get_current_currency()
+        assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
+        
+        # Проверяем, что цены изменились
+        prices_after = currency_page.get_all_prices()
         assert prices_before != prices_after, "Цены не изменились после переключения на USD"
-        assert currency_page.get_current_currency() == "USD", \
-            f"Валюта не переключилась на USD. Текущая: {currency_page.get_current_currency()}"
+        
+        # Возвращаем исходную валюту, если это не USD
+        if initial_currency != "USD":
+            currency_page.switch_currency(initial_currency)
     
     def test_currency_switch_works_in_catalog(self, driver, base_url):
         catalog_page = CatalogPage(driver, base_url)
         catalog_page.open_art_catalog()
         
         currency_page = CurrencyPage(driver, base_url)
+        initial_currency = currency_page.get_current_currency()
+        
         prices_before = currency_page.get_all_prices()
         
         currency_page.switch_currency("USD")
-        prices_after = currency_page.get_all_prices()
         
+        current_currency = currency_page.get_current_currency()
+        assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
+        
+        prices_after = currency_page.get_all_prices()
         assert prices_before != prices_after, "Цены не изменились в каталоге"
+        
+        if initial_currency != "USD":
+            currency_page.switch_currency(initial_currency)
     
     def test_multiple_currency_switches_return_to_original(self, driver, base_url):
         main_page = MainPage(driver, base_url)
@@ -80,17 +97,20 @@ class TestUserScenarios:
         
         # Переключаем на USD и проверяем
         currency_page.switch_currency("USD")
-        assert currency_page.get_current_currency() == "USD"
+        assert currency_page.get_current_currency() == "USD", "Валюта не переключилась на USD"
         prices_usd = currency_page.get_all_prices()
         assert prices_initial != prices_usd, "Цены не изменились на USD"
         
         # Переключаем на PLN и проверяем
         currency_page.switch_currency("PLN")
-        assert currency_page.get_current_currency() == "PLN"
+        assert currency_page.get_current_currency() == "PLN", "Валюта не переключилась на PLN"
         prices_pln = currency_page.get_all_prices()
         assert prices_usd != prices_pln, "Цены не изменились на PLN"
         
-        # Возвращаемся в исходную валюту
+        # Возвращаемся в исходную валюту и проверяем
         currency_page.switch_currency(initial_currency)
+        assert currency_page.get_current_currency() == initial_currency, \
+            f"Валюта не вернулась к {initial_currency}. Текущая: {currency_page.get_current_currency()}"
+        
         prices_final = currency_page.get_all_prices()
         assert prices_initial == prices_final, "Цены не вернулись к исходным"

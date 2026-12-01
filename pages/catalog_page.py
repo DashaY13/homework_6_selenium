@@ -18,7 +18,26 @@ class CatalogPage(BasePage):
         """Открыть каталог Art"""
         self.open("/3-art")
     
+    def is_category_title_displayed(self) -> bool:
+        """Проверить отображение заголовка категории"""
+        return self.is_element_visible(self.CATEGORY_TITLE)
+    
+    def is_product_list_displayed(self) -> bool:
+        """Проверить отображение списка товаров"""
+        return self.is_element_visible(self.PRODUCT_LIST)
+    
+    def is_pagination_displayed(self) -> bool:
+        """Проверить отображение пагинации"""
+        return self.is_element_visible(self.PAGINATION)
+    
+    def is_sort_dropdown_displayed(self) -> bool:
+        """Проверить отображение сортировки"""
+        return self.is_element_visible(self.SORT_DROPDOWN)
+    
+    def is_breadcrumb_displayed(self) -> bool:
+        """Проверить отображение хлебных крошек"""
+        return self.is_element_visible(self.BREADCRUMB)
+    
     def get_all_prices(self) -> list:
-        """Получить цены всех товаров в каталоге"""
-        price_elements = self.find_elements(self.PRODUCT_PRICES)
-        return [price.text for price in price_elements if price.text]
+        """Получить цены всех товаров"""
+        return [price.text for price in self.find_elements(self.PRODUCT_PRICES) if price.text]

@@ -19,17 +19,27 @@ class MainPage(BasePage):
         """Открыть главную страницу"""
         self.open("/")
     
+    def is_logo_displayed(self) -> bool:
+        """Проверить отображение логотипа"""
+        return self.is_element_visible(self.LOGO)
+    
+    def is_search_input_displayed(self) -> bool:
+        """Проверить отображение поля поиска"""
+        return self.is_element_visible(self.SEARCH_INPUT)
+    
+    def is_cart_icon_displayed(self) -> bool:
+        """Проверить отображение иконки корзины"""
+        return self.is_element_visible(self.CART_ICON)
+    
+    def is_popular_products_displayed(self) -> bool:
+        """Проверить отображение блока популярных товаров"""
+        return self.is_element_visible(self.POPULAR_PRODUCTS)
+    
     def get_all_prices(self) -> list:
-        """Получить список цен всех товаров"""
-        price_elements = self.find_elements(self.PRODUCT_PRICES)
-        return [price.text for price in price_elements if price.text]
+        """Получить список цен"""
+        return [price.text for price in self.find_elements(self.PRODUCT_PRICES) if price.text]
     
-    def get_product_names(self) -> list:
-        """Получить названия всех товаров"""
-        name_elements = self.find_elements(self.PRODUCT_NAMES)
-        return [name.text for name in name_elements if name.text]
-    
-    def click_random_product(self):
+    def click_random_product(self) -> str:
         """Кликнуть по случайному товару и вернуть его название"""
         import random
         products = self.find_elements(self.PRODUCTS)

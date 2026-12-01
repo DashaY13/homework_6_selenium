@@ -1,5 +1,6 @@
 from selenium.webdriver.common.by import By
 from pages.base_page import BasePage
+from pages.admin_product_page import ProductListPage  # Импорт в начале файла
 
 
 class DashboardPage(BasePage):
@@ -12,19 +13,18 @@ class DashboardPage(BasePage):
     LOGOUT_BUTTON = (By.CSS_SELECTOR, "a.logout")
     CATALOG_MENU = (By.ID, "subtab-AdminCatalog")
     PRODUCTS_LINK = (By.ID, "subtab-AdminProducts")
-    SEARCH_INPUT = (By.CSS_SELECTOR, "input#bo_query")
     
     def is_dashboard_displayed(self) -> bool:
-        """Проверить, что дашборд отображается"""
+        """Проверить отображение дашборда (метод проверки)"""
         return self.is_element_visible(self.DASHBOARD_TITLE)
     
     def navigate_to_products(self):
-        """Перейти в раздел управления товарами"""
+        """Перейти в раздел товаров (метод действия)"""
         self.click(self.CATALOG_MENU)
         self.click(self.PRODUCTS_LINK)
         return ProductListPage(self.driver, self.base_url)
     
-    def logout(self):
-        """Выполнить выход из админки"""
+    def perform_logout(self):
+        """Выполнить выход из админки (метод действия)"""
         self.click(self.USER_ICON)
         self.click(self.LOGOUT_BUTTON)

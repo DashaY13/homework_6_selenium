@@ -3,7 +3,7 @@ from pages.base_page import BasePage
 
 
 class LoginPage(BasePage):
-    """Страница логина (админка и пользовательская)"""
+    """Страница логина"""
     
     PAGE_LOADING_INDICATOR = (By.CSS_SELECTOR, "form#login_form")
     
@@ -14,7 +14,6 @@ class LoginPage(BasePage):
     ERROR_MESSAGE = (By.CSS_SELECTOR, "div.alert-danger")
     FORGOT_PASSWORD_LINK = (By.CSS_SELECTOR, "a[href*='password']")
     LOGO = (By.CSS_SELECTOR, "img[alt='PrestaShop']")
-    LANGUAGE_SELECTOR = (By.CSS_SELECTOR, "select#language")
     
     def __init__(self, driver, base_url, login_url="/administration"):
         super().__init__(driver, base_url)
@@ -24,33 +23,43 @@ class LoginPage(BasePage):
         """Открыть страницу логина"""
         self.open(self.login_url)
     
-    def login(self, email: str, password: str):
-        """
-        Выполнить логин
-        :return: True если успешно, False если ошибка
-        """
+    def is_login_form_displayed(self) -> bool:
+        """Проверить отображение формы логина"""
+        return self.is_element_visible(self.LOGIN_FORM)
+    
+    def is_email_input_displayed(self) -> bool:
+        """Проверить отображение поля email"""
+        return self.is_element_visible(self.EMAIL_INPUT)
+    
+    def is_password_input_displayed(self) -> bool:
+        """Проверить отображение поля пароля"""
+        return self.is_element_visible(self.PASSWORD_INPUT)
+    
+    def is_login_button_displayed(self) -> bool:
+        """Проверить отображение кнопки логина"""
+        return self.is_element_visible(self.LOGIN_BUTTON)
+    
+    def is_logo_displayed(self) -> bool:
+        """Проверить отображение логотипа"""
+        return self.is_element_visible(self.LOGO)
+    
+    def fill_login_form(self, email: str, password: str):
+        """Заполнить форму логина (метод действия)"""
         self.type_text(self.EMAIL_INPUT, email)
         self.type_text(self.PASSWORD_INPUT, password)
-        self.click(self.LOGIN_BUTTON)
-        
-        # Ждем результат (переадресацию или ошибку)
-        self.wait_for_login_result()
-        
-        return not self.is_login_error_displayed()
+        return self
     
-    def wait_for_login_result(self):
-        """Дождаться результата логина"""
-        self.wait.until(
-            lambda driver: (
-                driver.current_url != f"{self.base_url}{self.login_url}" or
-                self.is_element_present(self.ERROR_MESSAGE)
-            )
-        )
+    def click_login_button(self):
+        """Нажать кнопку логина (метод действия)"""
+        current_url = self.driver.current_url
+        self.click(self.LOGIN_BUTTON)
+        self._wait_for_url_change(current_url)
+        return self
     
     def is_login_error_displayed(self) -> bool:
-        """Проверить, отображается ли ошибка логина"""
+        """Проверить отображение ошибки (метод проверки)"""
         return self.is_element_visible(self.ERROR_MESSAGE)
     
     def get_error_message(self) -> str:
-        """Получить текст ошибки"""
+        """Получить текст ошибки (метод проверки)"""
         return self.get_text(self.ERROR_MESSAGE) if self.is_login_error_displayed() else ""
