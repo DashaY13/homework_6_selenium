@@ -32,3 +32,7 @@ allure-report/
 *.log
 .env
 pytest.ini
+
+# Allure
+allure-results/
+allure-report/

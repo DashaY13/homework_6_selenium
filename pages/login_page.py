@@ -1,3 +1,4 @@
+import allure
 from selenium.webdriver.common.by import By
 from pages.base_page import BasePage
 
@@ -19,47 +20,52 @@ class LoginPage(BasePage):
         super().__init__(driver, base_url)
         self.login_url = login_url
     
+    @allure.step("Открыть страницу логина")
     def open_login_page(self):
-        """Открыть страницу логина"""
+        self._log(f"Открытие страницы логина: {self.login_url}")
         self.open(self.login_url)
     
+    @allure.step("Проверить отображение формы логина")
     def is_login_form_displayed(self) -> bool:
-        """Проверить отображение формы логина"""
         return self.is_element_visible(self.LOGIN_FORM)
     
+    @allure.step("Проверить отображение поля email")
     def is_email_input_displayed(self) -> bool:
-        """Проверить отображение поля email"""
         return self.is_element_visible(self.EMAIL_INPUT)
     
+    @allure.step("Проверить отображение поля пароля")
     def is_password_input_displayed(self) -> bool:
-        """Проверить отображение поля пароля"""
         return self.is_element_visible(self.PASSWORD_INPUT)
     
+    @allure.step("Проверить отображение кнопки логина")
     def is_login_button_displayed(self) -> bool:
-        """Проверить отображение кнопки логина"""
         return self.is_element_visible(self.LOGIN_BUTTON)
     
+    @allure.step("Проверить отображение логотипа")
     def is_logo_displayed(self) -> bool:
-        """Проверить отображение логотипа"""
         return self.is_element_visible(self.LOGO)
     
+    @allure.step("Заполнить форму логина")
     def fill_login_form(self, email: str, password: str):
-        """Заполнить форму логина (метод действия)"""
+        self._log(f"Заполнение формы логина: email={email}")
         self.type_text(self.EMAIL_INPUT, email)
         self.type_text(self.PASSWORD_INPUT, password)
+        self._log("Форма логина заполнена")
         return self
     
+    @allure.step("Нажать кнопку логина")
     def click_login_button(self):
-        """Нажать кнопку логина (метод действия)"""
         current_url = self.driver.current_url
+        self._log("Нажатие кнопки логина")
         self.click(self.LOGIN_BUTTON)
         self._wait_for_url_change(current_url)
+        self._log("Кнопка логина нажата")
         return self
     
+    @allure.step("Проверить отображение ошибки логина")
     def is_login_error_displayed(self) -> bool:
-        """Проверить отображение ошибки (метод проверки)"""
         return self.is_element_visible(self.ERROR_MESSAGE)
     
+    @allure.step("Получить текст ошибки логина")
     def get_error_message(self) -> str:
-        """Получить текст ошибки (метод проверки)"""
         return self.get_text(self.ERROR_MESSAGE) if self.is_login_error_displayed() else ""
