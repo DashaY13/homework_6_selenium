@@ -5,6 +5,7 @@ from pages.registration_page import RegistrationPage
 from pages.currency_page import CurrencyPage
 from pages.catalog_page import CatalogPage
 from data.test_data import TestData
+from services.logger import logger
 
 
 @allure.epic("PrestaShop User")
@@ -16,130 +17,119 @@ class TestUserScenarios:
     def random_user_data(self):
         return TestData.generate_user_data()
     
-    @allure.story("Регистрация")
-    @allure.title("Тест успешной регистрации пользователя")
+    @allure.title("Регистрация нового пользователя")
     @allure.severity(allure.severity_level.CRITICAL)
     def test_user_registration(self, driver, base_url, random_user_data):
+        """Проверка успешной регистрации пользователя"""
         page = RegistrationPage(driver, base_url)
         page.open_registration_page()
         
-        with allure.step("Заполнение формы регистрации"):
-            page.fill_registration_form(
-                first_name=random_user_data["first_name"],
-                last_name=random_user_data["last_name"],
-                email=random_user_data["email"],
-                password=random_user_data["password"]
-            ).accept_privacy_policies().submit_registration()
+        page.fill_registration_form(
+            first_name=random_user_data["first_name"],
+            last_name=random_user_data["last_name"],
+            email=random_user_data["email"],
+            password=random_user_data["password"]
+        ).accept_privacy_policies().submit_registration()
         
-        with allure.step("Проверка успешной регистрации"):
-            is_registered = page.is_registration_successful()
-            assert is_registered, f"Регистрация не удалась. Ошибки: {page.get_error_messages()}"
+        is_registered = page.is_registration_successful()
+        assert is_registered, f"Регистрация не удалась. Ошибки: {page.get_error_messages()}"
+        logger.info(f"Пользователь {random_user_data['email']} успешно зарегистрирован")
     
-    @allure.story("Регистрация")
-    @allure.title("Тест регистрации без принятия GDPR")
+    @allure.title("Регистрация без GDPR")
     @allure.severity(allure.severity_level.NORMAL)
     def test_registration_without_gdpr_fails(self, driver, base_url, random_user_data):
+        """Проверка ошибки при регистрации без принятия GDPR"""
         page = RegistrationPage(driver, base_url)
         page.open_registration_page()
         
-        with allure.step("Заполнение формы без принятия GDPR"):
-            page.fill_registration_form(
-                first_name=random_user_data["first_name"],
-                last_name=random_user_data["last_name"],
-                email=random_user_data["email"],
-                password=random_user_data["password"]
-            ).submit_registration()
+        page.fill_registration_form(
+            first_name=random_user_data["first_name"],
+            last_name=random_user_data["last_name"],
+            email=random_user_data["email"],
+            password=random_user_data["password"]
+        ).submit_registration()
         
-        with allure.step("Проверка ошибки GDPR"):
-            error_messages = page.get_error_messages()
-            has_gdpr_error = any("gdpr" in msg.lower() for msg in error_messages)
-            assert has_gdpr_error, f"Ожидалась ошибка GDPR. Получено: {error_messages}"
+        error_messages = page.get_error_messages()
+        has_gdpr_error = any("gdpr" in msg.lower() for msg in error_messages)
+        assert has_gdpr_error, f"Ожидалась ошибка GDPR. Получено: {error_messages}"
+        logger.info("Ошибка GDPR успешно получена при регистрации без согласия")
     
-    @allure.story("Валюты")
-    @allure.title("Тест переключения валют на главной странице")
+    @allure.title("Переключение валют на главной странице")
     @allure.severity(allure.severity_level.NORMAL)
     def test_currency_switch_changes_prices_on_main_page(self, driver, base_url):
+        """Проверка изменения цен при переключении валют на главной"""
         main_page = MainPage(driver, base_url)
         main_page.open_main_page()
         
         currency_page = CurrencyPage(driver, base_url)
+        initial_currency = currency_page.get_current_currency()
+        prices_before = currency_page.get_all_prices()
+        logger.info(f"Исходная валюта: {initial_currency}")
         
-        with allure.step("Запоминание исходной валюты"):
-            initial_currency = currency_page.get_current_currency()
-            prices_before = currency_page.get_all_prices()
+        currency_page.switch_currency("USD")
         
-        with allure.step("Переключение на USD"):
-            currency_page.switch_currency("USD")
+        current_currency = currency_page.get_current_currency()
+        assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
         
-        with allure.step("Проверка изменения валюты"):
-            current_currency = currency_page.get_current_currency()
-            assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
+        prices_after = currency_page.get_all_prices()
+        assert prices_before != prices_after, "Цены не изменились после переключения на USD"
+        logger.info("Валюты успешно переключены с EUR на USD, цены изменились")
         
-        with allure.step("Проверка изменения цен"):
-            prices_after = currency_page.get_all_prices()
-            assert prices_before != prices_after, "Цены не изменились после переключения на USD"
-        
-        with allure.step("Возврат к исходной валюте"):
-            if initial_currency != "USD":
-                currency_page.switch_currency(initial_currency)
+        if initial_currency != "USD":
+            currency_page.switch_currency(initial_currency)
     
-    @allure.story("Валюты")
-    @allure.title("Тест переключения валют в каталоге")
+    @allure.title("Переключение валют в каталоге")
     @allure.severity(allure.severity_level.NORMAL)
     def test_currency_switch_works_in_catalog(self, driver, base_url):
+        """Проверка изменения цен при переключении валют в каталоге"""
         catalog_page = CatalogPage(driver, base_url)
         catalog_page.open_art_catalog()
         
         currency_page = CurrencyPage(driver, base_url)
+        initial_currency = currency_page.get_current_currency()
+        prices_before = currency_page.get_all_prices()
         
-        with allure.step("Запоминание исходных цен"):
-            initial_currency = currency_page.get_current_currency()
-            prices_before = currency_page.get_all_prices()
+        currency_page.switch_currency("USD")
         
-        with allure.step("Переключение на USD"):
-            currency_page.switch_currency("USD")
+        current_currency = currency_page.get_current_currency()
+        assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
         
-        with allure.step("Проверка изменения валюты"):
-            current_currency = currency_page.get_current_currency()
-            assert current_currency == "USD", f"Валюта не переключилась на USD. Текущая: {current_currency}"
+        prices_after = currency_page.get_all_prices()
+        assert prices_before != prices_after, "Цены не изменились в каталоге"
+        logger.info("Валюты успешно переключены в каталоге, цены изменились")
         
-        with allure.step("Проверка изменения цен"):
-            prices_after = currency_page.get_all_prices()
-            assert prices_before != prices_after, "Цены не изменились в каталоге"
-        
-        with allure.step("Возврат к исходной валюте"):
-            if initial_currency != "USD":
-                currency_page.switch_currency(initial_currency)
+        if initial_currency != "USD":
+            currency_page.switch_currency(initial_currency)
     
-    @allure.story("Валюты")
-    @allure.title("Тест многократного переключения валют")
+    @allure.title("Многократное переключение валют")
     @allure.severity(allure.severity_level.NORMAL)
     def test_multiple_currency_switches_return_to_original(self, driver, base_url):
+        """Проверка возврата цен после многократного переключения валют"""
         main_page = MainPage(driver, base_url)
         main_page.open_main_page()
         
         currency_page = CurrencyPage(driver, base_url)
+        initial_currency = currency_page.get_current_currency()
+        prices_initial = currency_page.get_all_prices()
+        logger.info(f"Начальная валюта: {initial_currency}")
         
-        with allure.step("Запоминание исходной валюты и цен"):
-            initial_currency = currency_page.get_current_currency()
-            prices_initial = currency_page.get_all_prices()
+        # Переключаем на USD
+        currency_page.switch_currency("USD")
+        assert currency_page.get_current_currency() == "USD"
+        prices_usd = currency_page.get_all_prices()
+        assert prices_initial != prices_usd
+        logger.info("Успешное переключение на USD")
         
-        with allure.step("Переключение на USD и проверка"):
-            currency_page.switch_currency("USD")
-            assert currency_page.get_current_currency() == "USD", "Валюта не переключилась на USD"
-            prices_usd = currency_page.get_all_prices()
-            assert prices_initial != prices_usd, "Цены не изменились на USD"
+        # Переключаем на PLN
+        currency_page.switch_currency("PLN")
+        assert currency_page.get_current_currency() == "PLN"
+        prices_pln = currency_page.get_all_prices()
+        assert prices_usd != prices_pln
+        logger.info("Успешное переключение на PLN")
         
-        with allure.step("Переключение на PLN и проверка"):
-            currency_page.switch_currency("PLN")
-            assert currency_page.get_current_currency() == "PLN", "Валюта не переключилась на PLN"
-            prices_pln = currency_page.get_all_prices()
-            assert prices_usd != prices_pln, "Цены не изменились на PLN"
-        
-        with allure.step("Возврат к исходной валюте и проверка"):
-            currency_page.switch_currency(initial_currency)
-            assert currency_page.get_current_currency() == initial_currency, \
-                f"Валюта не вернулась к {initial_currency}. Текущая: {currency_page.get_current_currency()}"
-            
-            prices_final = currency_page.get_all_prices()
-            assert prices_initial == prices_final, "Цены не вернулись к исходным"
+        # Возвращаемся в исходную
+        currency_page.switch_currency(initial_currency)
+        assert currency_page.get_current_currency() == initial_currency
+        prices_final = currency_page.get_all_prices()
+        assert prices_initial == prices_final
+        logger.info(f"Успешное возвращение к исходной валюте {initial_currency}")

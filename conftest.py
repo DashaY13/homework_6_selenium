@@ -11,18 +11,7 @@ from webdriver_manager.microsoft import EdgeChromiumDriverManager
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.edge.options import Options as EdgeOptions
-
-
-# Настройка корневого логгера
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler("tests.log"),
-        logging.StreamHandler()
-    ]
-)
-logger = logging.getLogger(__name__)
+from services.logger import logger
 
 
 def pytest_addoption(parser):
@@ -34,11 +23,6 @@ def pytest_addoption(parser):
 @pytest.fixture
 def base_url(request):
     return request.config.getoption("--base_url")
-
-
-@pytest.fixture
-def browser_name(request):
-    return request.config.getoption("--browser")
 
 
 @pytest.fixture
@@ -75,18 +59,16 @@ def driver(request):
     else:
         raise ValueError(f"Браузер '{browser_name}' не поддерживается")
     
-    logger.info(f"Браузер {browser_name} запущен")
-    
     yield driver
     
-    logger.info(f"Тест {test_name} завершен. Закрытие браузера.")
+    logger.info(f"Тест {test_name} завершен")
     driver.quit()
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     """
-    Снятие скриншота и добавление в Allure отчет при падении теста
+    Только при падении теста: скриншот в Allure отчет
     """
     outcome = yield
     report = outcome.get_result()
@@ -95,28 +77,21 @@ def pytest_runtest_makereport(item, call):
         driver = item.funcargs.get("driver")
         if driver:
             try:
-                # Снимаем скриншот
+                # Скриншот только в Allure (не дублируем в файл)
                 allure.attach(
                     driver.get_screenshot_as_png(),
                     name=f"Скриншот при падении: {item.name}",
                     attachment_type=allure.attachment_type.PNG
                 )
                 
-                # Добавляем HTML страницы
-                allure.attach(
-                    driver.page_source,
-                    name=f"HTML страницы при падении: {item.name}",
-                    attachment_type=allure.attachment_type.HTML
-                )
-                
-                # Добавляем URL страницы
+                # URL страницы
                 allure.attach(
                     driver.current_url,
                     name="URL страницы при падении",
                     attachment_type=allure.attachment_type.TEXT
                 )
                 
-                logger.error(f"Тест упал: {item.name}. Скриншот добавлен в отчет.")
+                logger.error(f"Тест упал: {item.name}. Скриншот добавлен в Allure отчет")
                 
             except Exception as e:
                 logger.error(f"Не удалось сделать скриншот: {e}")
