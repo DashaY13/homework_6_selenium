@@ -1,0 +1,11 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.DS_Store
+.gitignore
+allure-results
+allure-report
+screenshots
+*.log
